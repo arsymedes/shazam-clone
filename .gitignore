@@ -1,0 +1,7 @@
+server/bin/
+server/obj/
+
+*.wav
+*.png
+*.webm
+python
