@@ -3,15 +3,33 @@ namespace ShazamClone.Services;
 using System.Collections.Immutable;
 using ScottPlot;
 using ScottPlot.Plottables;
-using ScottPlot.Panels;
+using Constants;
 
 public class FingerprintService
 {
-    private static readonly ImmutableList<(int lower, int upper)> bands = ImmutableList.Create((0, 10), (10, 20), (20, 40), (40, 80), (80, 160), (160, 512));
+    private static readonly ImmutableList<(int lower, int upper)> bands = [(0, 10), (10, 20), (20, 40), (40, 80), (80, 160), (160, 512)];
 
-    public static List<float[]> CreateFingerprint()
+    public static Dictionary<uint, List<(Guid songId, int anchorTime)>> CreateFingerprint(List<float[]> spectrogram, Guid songId)
     {
-        return new List<float[]> { };
+        List<(int time, int bin)> peaks = GetPeaks(spectrogram);
+        CreatePeaksPlot(peaks);
+
+        Dictionary<uint, List<(Guid songId, int anchorTime)>> fingerprint = new Dictionary<uint, List<(Guid songId, int anchorTime)>> { };
+        foreach (((int anchorTime, int anchorBin), int i) in peaks.Select((peak, i) => (peak, i)))
+        {
+            Console.WriteLine($"{anchorTime} {anchorBin} {i}");
+            for (int j = i + Constants.AnchorDistance; j < peaks.Count && j < i + Constants.AnchorDistance + Constants.TargetZoneSize; j++)
+            {
+                (int targetTime, int targetBin) = peaks[j];
+                uint address = CreateAddress(anchorBin, anchorTime, targetBin, targetTime);
+                Console.WriteLine($"{anchorBin} {anchorTime} {targetBin} {targetTime} {address}");
+                fingerprint.TryAdd(address, new());
+                fingerprint[address].Add((songId, anchorTime));
+            }
+        }
+
+        return fingerprint;
+
     }
 
     public static List<(int time, int bin)> GetPeaks(List<float[]> spectrogram)
@@ -28,7 +46,7 @@ public class FingerprintService
                 float[] band = bins[lower..upper];
                 (float maxMagnitude, int maxBin) = band.Select((mag, i) => (mag, i)).Max(); // Get max magnitude with its index
 
-                maxMagAndBins.Add((maxMagnitude, maxBin));
+                maxMagAndBins.Add((maxMagnitude, lower + maxBin));
             }
 
             maxPoints.Add(maxMagAndBins);
@@ -48,6 +66,14 @@ public class FingerprintService
             .ToList();
 
         return peaks;
+    }
+
+    private static uint CreateAddress(int anchorBin, int anchorTime, int targetBin, int targetTime)
+    {
+        int timeDifference = targetTime - anchorTime;
+        uint address = (uint)anchorBin << 23 | (uint)targetBin << 14 | (uint)timeDifference;
+
+        return address;
     }
 
     public static void CreatePeaksPlot(List<(int time, int bin)> peaks)

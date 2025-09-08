@@ -5,3 +5,4 @@ server/obj/
 *.png
 *.webm
 python
+.DS_Store

@@ -7,7 +7,6 @@ using NWaves.Windows;
 using NWaves.Transforms;
 using NWaves.Filters.Butterworth;
 using NWaves.Operations;
-using NWaves.Signals.Builders;
 
 using ShazamClone.Constants;
 
@@ -17,7 +16,7 @@ using ScottPlot.Panels;
 
 public class SpectogramService
 {
-    public static List<float[]> CreateSpectogram()
+    public static List<float[]> CreateSpectogram(string fileName)
     {
         WaveFile waveFile;
         using (var stream = new FileStream("classic.wav", FileMode.Open))
@@ -30,17 +29,17 @@ public class SpectogramService
         DiscreteSignal filteredSignal = lowPassFilter.ApplyTo(rawSignal);
         DiscreteSignal resampledSignal = Operation.Resample(filteredSignal, Constants.DownSamplingRate);
 
-        Stft stft = new Stft(1024, 1024, WindowType.Hamming);
+        Stft stft = new Stft(Constants.WindowSize, Constants.WindowSize, WindowType.Hamming);
         List<float[]> spectrogram = stft.Spectrogram(resampledSignal);
 
         return spectrogram;
     }
 
-    public static void CreateWavFile()
+    private static void CreateWavFile(string fileName)
     {
         FFMpegArguments
-            .FromFileInput("sample.webm")
-            .OutputToFile("classic.wav", true, options => options
+            .FromFileInput(fileName)
+            .OutputToFile("temp.wav", true, options => options
                 .WithAudioCodec("pcm_s16le")
                 .WithAudioSamplingRate(Constants.RawSamplingRate)
                 .WithCustomArgument($"-ac 1")
