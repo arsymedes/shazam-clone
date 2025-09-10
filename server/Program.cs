@@ -1,16 +1,27 @@
+using ShazamClone.Contexts;
 using ShazamClone.Services;
+using Microsoft.EntityFrameworkCore;
 
+var builder = WebApplication.CreateBuilder(args);
 
-List<float[]> spectrogram = SpectogramService.CreateSpectogram("sample.webm");
-Dictionary<uint, List<(Guid songId, int anchorTime)>> fingerprint = FingerprintService.CreateFingerprint(spectrogram, Guid.NewGuid());
+builder.Services.AddControllers();
+builder.Services.AddDbContext<DatabaseContext>(opt =>opt.UseInMemoryDatabase("ShazamClone"));
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
-int i = 0;
-foreach ((uint address, List<(Guid songId, int anchorTime)> couples) in fingerprint)
+builder.Services.AddScoped<MainService>();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
 {
-    foreach ((Guid songId, int anchorTime) in couples)
-    {
-        Console.WriteLine($"Address: {address}, Song ID: {songId}, Anchor Time: {anchorTime}");
-        i++;
-    }
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
-Console.WriteLine(i);
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();

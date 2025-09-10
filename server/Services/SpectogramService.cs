@@ -1,6 +1,5 @@
 namespace ShazamClone.Services;
 
-using FFMpegCore;
 using NWaves.Audio;
 using NWaves.Signals;
 using NWaves.Windows;
@@ -33,18 +32,6 @@ public class SpectogramService
         List<float[]> spectrogram = stft.Spectrogram(resampledSignal);
 
         return spectrogram;
-    }
-
-    private static void CreateWavFile(string fileName)
-    {
-        FFMpegArguments
-            .FromFileInput(fileName)
-            .OutputToFile("temp.wav", true, options => options
-                .WithAudioCodec("pcm_s16le")
-                .WithAudioSamplingRate(Constants.RawSamplingRate)
-                .WithCustomArgument($"-ac 1")
-            )
-            .ProcessSynchronously();
     }
 
     public static void CreateSpectogramPlot(List<float[]> spectrogram)

@@ -17,12 +17,10 @@ public class FingerprintService
         Dictionary<uint, List<(Guid songId, int anchorTime)>> fingerprint = new Dictionary<uint, List<(Guid songId, int anchorTime)>> { };
         foreach (((int anchorTime, int anchorBin), int i) in peaks.Select((peak, i) => (peak, i)))
         {
-            Console.WriteLine($"{anchorTime} {anchorBin} {i}");
             for (int j = i + Constants.AnchorDistance; j < peaks.Count && j < i + Constants.AnchorDistance + Constants.TargetZoneSize; j++)
             {
                 (int targetTime, int targetBin) = peaks[j];
                 uint address = CreateAddress(anchorBin, anchorTime, targetBin, targetTime);
-                Console.WriteLine($"{anchorBin} {anchorTime} {targetBin} {targetTime} {address}");
                 fingerprint.TryAdd(address, new());
                 fingerprint[address].Add((songId, anchorTime));
             }
