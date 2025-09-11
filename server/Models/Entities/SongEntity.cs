@@ -1,5 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace ShazamClone.Models.Entities;
 
+[Index(nameof(Title), nameof(Artist), IsUnique = true)]
 public class SongEntity
 {
     public Guid Id { get; set; }
