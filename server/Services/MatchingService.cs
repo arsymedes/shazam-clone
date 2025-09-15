@@ -22,48 +22,51 @@ public class MatchingService
             .Include(f => f.Couples)
             .ToListAsync();
 
-        Dictionary<Guid, Dictionary<int, List<uint>>> targetZones = new Dictionary<Guid, Dictionary<int, List<uint>>> { }; // SongId -> AnchorTime -> [Address, ...]
-
+        Dictionary<Guid, Dictionary<int, List<uint>>> targetZones = []; // SongId -> AnchorTime -> [Address, ...]
         foreach ((uint address, CoupleEntity couple) in matchedFingerprints.SelectMany(f => f.Couples.Select(c => (f.Id, c))))
         {
             Guid songId = couple.SongId;
             int anchorTime = couple.AnchorTime;
 
-            targetZones.TryAdd(songId, new Dictionary<int, List<uint>> { });
+            targetZones.TryAdd(songId, []);
             targetZones[songId].TryAdd(anchorTime, []);
             targetZones[songId][anchorTime].Add(address);
         }
 
-        Dictionary<Guid, Dictionary<int, List<uint>>> filteredTargetZones = new Dictionary<Guid, Dictionary<int, List<uint>>> { }; // SongId -> AnchorTime -> Count
+        Dictionary<Guid, Dictionary<int, List<uint>>> filteredTargetZones = []; // SongId -> AnchorTime -> Count
         foreach ((Guid songId, int anchorTime, int count) in targetZones.SelectMany(outer => outer.Value.Select(inner => (outer.Key, inner.Key, inner.Value.Count))))
         {
             if (count >= Constants.TargetZoneSize)
             {
-                filteredTargetZones.TryAdd(songId, new Dictionary<int, List<uint>> { });
+                filteredTargetZones.TryAdd(songId, []);
                 filteredTargetZones[songId][anchorTime] = targetZones[songId][anchorTime];
             }
         }
 
-        Dictionary<Guid, Dictionary<uint, List<int>>> timings = new Dictionary<Guid, Dictionary<uint, List<int>>> { }; // SongId -> Address -> [anchorTime, ...]
+        Dictionary<Guid, Dictionary<uint, List<int>>> timings = []; // SongId -> Address -> [anchorTime, ...]
         foreach ((Guid songId, int anchorTime, uint address) in filteredTargetZones.SelectMany(outer => outer.Value.SelectMany(inner => inner.Value.Select(a => (outer.Key, inner.Key, a)))))
         {
             if (filteredTargetZones[songId].Keys.Count < 10) { continue; }
 
-            timings.TryAdd(songId, new Dictionary<uint, List<int>> { });
+            timings.TryAdd(songId, []);
             timings[songId].TryAdd(address, []);
             timings[songId][address].Add(anchorTime);
         }
 
-        Dictionary<Guid, Dictionary<int, int>> deltaCounts = new Dictionary<Guid, Dictionary<int, int>> { }; // SongId -> Delta -> Count
-        foreach ((uint address, Guid songId, int sampleTime) in sampleFingerprint.SelectMany(f => f.Value.Select(v => (f.Key, v.songId, v.sampleTime))))
+        Dictionary<Guid, Dictionary<int, int>> deltaCounts = []; // SongId -> Delta -> Count
+        foreach (Guid songId in timings.Keys)
         {
-            deltaCounts.TryAdd(songId, new Dictionary<int, int> { });
-            foreach (int anchorTime in timings[songId][address])
+            deltaCounts.Add(songId, []);
+            foreach ((uint address, _, int sampleTime) in sampleFingerprint.SelectMany(f => f.Value.Select(v => (f.Key, v.songId, v.sampleTime))))
             {
-                int delta = anchorTime - sampleTime;
-                deltaCounts[songId][delta] = deltaCounts[songId].GetValueOrDefault(delta, 0) + 1;
+                foreach (int anchorTime in timings[songId].GetValueOrDefault(address, []))
+                {
+                    int delta = anchorTime - sampleTime;
+                    deltaCounts[songId][delta] = deltaCounts[songId].GetValueOrDefault(delta, 0) + 1;
+                }
             }
         }
+        
 
         List<(Guid songId, int delta)> matches = [];
         foreach (var item in deltaCounts)

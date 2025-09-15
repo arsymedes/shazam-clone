@@ -28,5 +28,11 @@ namespace server.Controllers
         {
             return await _mainService.ProcessNewSong(uploadRequest);
         }
+
+        [HttpPost("match")]
+        public async Task<ActionResult<List<SongEntity>>> FindMatches(IFormFile file)
+        {
+            return await _mainService.FindMatches(file);
+        }
     }
 }

@@ -1,8 +1,10 @@
 server/bin/
 server/obj/
+music/
 
 *.wav
 *.png
 *.webm
 python
 .DS_Store
+.env

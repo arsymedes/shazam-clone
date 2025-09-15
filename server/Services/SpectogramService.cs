@@ -18,7 +18,7 @@ public class SpectogramService
     public static List<float[]> CreateSpectogram(string fileName)
     {
         WaveFile waveFile;
-        using (var stream = new FileStream("classic.wav", FileMode.Open))
+        using (var stream = new FileStream(fileName, FileMode.Open))
         {
             waveFile = new WaveFile(stream);
         }

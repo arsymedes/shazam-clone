@@ -67,7 +67,7 @@ public class MainService
             FingerprintEntity fingerprintEntity = await _databaseContext.FingerprintEntities
                 .Include(f => f.Couples)
                 .FirstOrDefaultAsync(f => f.Id == item.Key);
-            
+
             if (fingerprintEntity is not null)
             {
                 fingerprintEntity.Couples.AddRange(coupleEntities);
@@ -75,7 +75,7 @@ public class MainService
             else
             {
                 FingerprintEntity newFingerprintEntity = new FingerprintEntity { Id = item.Key, Couples = coupleEntities };
-                await _databaseContext.FingerprintEntities.AddAsync(fingerprintEntity);
+                await _databaseContext.FingerprintEntities.AddAsync(newFingerprintEntity);
             }
         }
         await _databaseContext.SaveChangesAsync();
